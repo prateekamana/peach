@@ -78,15 +78,34 @@ void updateTikkuNodes(Tikku* rope, Vector2 targetPoint){
             // CHILDREN NODES
             Vector2 currentNode = rope->nodes[i];
             Vector2 previousNode = rope->nodes[i-1];
-
+            
+            // Find scalar distance between previous node and current node
             float dY = previousNode.y - currentNode.y;
             float dX = previousNode.x - currentNode.x;
             float dist = sqrtf(dY*dY + dX*dX);
+            float dAng = atan2f(dY, dX);
 
-            if(dist > rope->linkLength){
+            float offsetInDeg;
+            float diffToReachLinkLength = dist - rope->linkLength;
+            if(i==1){
+              //printf("link length difference %f\n", dist - rope->linkLength);
+              offsetInDeg = 20.0f;
+            } else {
+              offsetInDeg = 0.0f;
+            }
+
+            dAng += (offsetInDeg * DEG2RAD);
+           
+            //!TODO: This diffToReachLinkLength/2.0f factor was added to catch up the nodes so that they don't exceed link length however in its current state it is pretty jittery, need to figure out a way to make it gradual smh?
+            if(diffToReachLinkLength > 4){
                 rope->nodes[i] = (Vector2) {
-                    currentNode.x + (dX/dist) * rope->speed,
-                    currentNode.y + (dY/dist) * rope->speed
+                    currentNode.x + cosf(dAng) * (rope->speed + (diffToReachLinkLength/2.0f)),
+                    currentNode.y + sinf(dAng) * (rope->speed + (diffToReachLinkLength/2.0f))
+                };
+            } else if(diffToReachLinkLength > 0){
+                rope->nodes[i] = (Vector2) {
+                    currentNode.x + cosf(dAng) * (rope->speed),
+                    currentNode.y + sinf(dAng) * (rope->speed)
                 };
             }
         }
@@ -335,6 +354,7 @@ Color darkGreen      = (Color){  34,  84,  45, 255 }; // deep forest green
 
 int main() {
     // Init window and set FPS to upscaled res (4x the Canvas)
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(CANVAS_W * SCALE, CANVAS_H * SCALE, "Peach 🍑");
     SetTargetFPS(60);
 
@@ -346,8 +366,8 @@ int main() {
     // Tikku instantiate
     Tikku tikku1 = initTikku(18, 9.0f, 1.75f, lightPink, 4, (Vector2){100, 100});
     initLegs(&tikku1, 16.0f, 30.0f, (int[]){2, 7});
-    Tikku tikku2 = initTikku(18, 9.0f, 0.25f, lightSageGreen, 4, (Vector2){50, 50});
-    initLegs(&tikku2, 22.0f, 18.0f, (int[]){2, 7});
+    //Tikku tikku2 = initTikku(18, 9.0f, 0.25f, lightSageGreen, 4, (Vector2){50, 50});
+    //initLegs(&tikku2, 22.0f, 18.0f, (int[]){2, 7});
 
     // Centering head node code commented for now
     // Set node[0] to be head position in the center
@@ -367,7 +387,7 @@ int main() {
 
             // Update nodes of rope 60 times per second
             updateTikkuNodes(&tikku1, pointerPos);
-            updateTikkuNodes(&tikku2, pointerPos);
+            //updateTikkuNodes(&tikku2, pointerPos);
             // Draw updated nodes 60 times per second 
             drawTikkuNodes(&tikku1);
             // drawTikkuNodes(&tikku2);
